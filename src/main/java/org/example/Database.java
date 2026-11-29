@@ -1,0 +1,304 @@
+/*
+* Database.java
+* Aidan Gonzalez
+* SFWE 301, Fall 2026
+* The purpose of this program is to define a subsystem in the front end
+* that acts like the backend in terms of providing a database in which
+* the front end can request and get data.
+ */
+
+package org.example;
+
+import java.io.*;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.sql.*;
+import java.util.ArrayList;
+
+// Needed for data lookup
+
+public class Database {
+    // This represents the directory in which jbdc will look for related data
+    private static String jdbcUrlPrefix = "jdbc:relique:csv:local_database";
+
+    // All the possible relations that represent the database for the Students and Reviewers
+    private static String USERDETAILS = "UserDetails.csv";
+    private static String NOTIFICATIONS = "Notifications.csv";
+    private static String APPLICATIONS = "Applications.csv";
+    private static String REVIEWEDAPPLICATIONS = "ReviewedApplications.csv";
+
+    // What makes up the scholarships and what the providers can add to
+    private static String SCHOLARSHIPS = "Scholarships.csv"; // name, creator, type, etc
+
+    // Help Tickets
+    private static String HELPTICKETS = "HelpTickets.csv"; // Fill in the blank
+
+    // Connection support to client
+    private static final int PORT = 5000;
+    private static ServerSocket server;
+    private static Socket socket;
+
+    // I/O for Database
+    private static BufferedReader clientInput;
+    private static PrintWriter serverOutput;
+
+    // All commands in which the database will check for in the initial command loop
+    private static final String REQUESTLOGIN = "requestLogin";
+    private static final String REQUESTSCHOLARSHIP = "requestScholarships";
+    private static final String GENERATESCHOLARSHIP = "generateScholarship";
+    private static final String SUBMITSCHOLARSHIP = "submitScholarship";
+    private static final String REVIEWSCHOLARSHIP = "reviewScholarship";
+    private static final String REQUESTNOTIFICATIONS = "requestNotifications";
+    private static final String GENERATEHELPTICKET = "generateHelpTicket";
+
+
+    public static void main(String[] args) throws IOException {
+        // Establish initial connection
+        server = new ServerSocket(PORT);
+        System.out.println("Awaiting client connection to database...");
+        socket = server.accept();
+
+        // Setup I/O for communication
+        clientInput = new BufferedReader((new InputStreamReader(socket.getInputStream())));
+        serverOutput = new PrintWriter(socket.getOutputStream(), true);
+
+        // Search for commands until exit requested
+        String command = clientInput.readLine();
+        while (command != null && !command.isBlank()) {
+            System.out.println(command);
+            if (command.equals("EXIT")) break;
+
+            processCommand(command);
+            command = clientInput.readLine();
+        }
+        server.close();
+    }
+
+    /*
+     * Given that the client/database knows that it should be sent a
+     * message in the form of an integer that is preceded by # such as "#5"
+     * This method will attempt to convert that format of message into
+     * the corresponding number
+     * If the message is empty, or in the incorrect format, 0 will be returned by
+     * default
+     */
+    public static int getNumericMessage(BufferedReader messageInput) throws IOException {
+        String message; char firstChar; String potentNumber;
+
+        message = messageInput.readLine();
+        if (message.isEmpty()) return 0;
+
+        // At least 1 character must exist
+        firstChar = message.charAt(0);
+        if (firstChar != '#') return 0;
+
+        // The message is in fact meant to be considered a number
+        potentNumber = message.substring(1);
+        try {
+            return Integer.parseInt(potentNumber);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static void processCommand(String command) throws IOException {
+        switch (command) {
+            case REQUESTLOGIN: requestLogin(); break;
+            case REQUESTSCHOLARSHIP: requestScholarship(); break;
+            case SUBMITSCHOLARSHIP: submitScholarship(); break;
+            case GENERATESCHOLARSHIP: generateScholarship(); break;
+            case REVIEWSCHOLARSHIP: reviewScholarship(); break;
+            case GENERATEHELPTICKET: generateHelpTicket(); break;
+            default: break;
+        }
+    }
+
+    /*
+     * Client Sends
+     * username
+     * password
+     * Database Sends if login successful
+     * #1
+     * <Student, Provider, or Reviewer>
+     * Database Sends if login unsuccessful
+     * #0
+     * NA
+     */
+    private static void requestLogin() throws IOException {
+        String username; String password; String userrole;
+
+        // Get specified additional information from client
+        username = clientInput.readLine();
+        password = clientInput.readLine();
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+            Statement stmt = con.createStatement()) {
+
+            // Connection was made, now try the query
+            String query = "SELECT role FROM UserDetails WHERE UserDetails.name='"
+                    + username + "' AND UserDetails.password='"
+                    +password +"'";
+            System.out.println(query);
+            try (ResultSet rs = stmt.executeQuery(query)) {
+
+                // There is an entry that matched
+                if (rs.next()) {
+                    userrole = rs.getString("role");
+                    serverOutput.println("#1"); serverOutput.println(userrole);
+                    return;
+                }
+
+                // There was no entry that matched
+                serverOutput.println("#0"); serverOutput.println("NA");
+            }
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+            serverOutput.println("#0"); serverOutput.println("NA");
+        }
+    }
+
+    /*
+     * Client Sends
+     * <Student name>
+     * <Freshman, Sophomore, Junior, or Senior>
+     * <title or '' if no matching should be done>
+     * #<0 or 1 as if a freshman can apply>
+     * #<0 or 1 as if a sophomore can apply>
+     * #<0 or 1 as if a junior can apply>
+     * #<0 or 1 as if a senior can apply>
+     * Database sends for each scholarship
+     * #1
+     * title
+     * creator
+     * description
+     * #<0 or 1 for if the student is able to apply>
+     * Database sends when there are no more scholarships
+     * #0
+     */
+    public static void requestScholarship() throws IOException{
+        String titleToMatch, userrole, username; String query;
+        String curTitle,curName,curDescription;
+        boolean freshmanAble, sophomoreAble, juniorAble, seniorAble;
+        int userAbleToApply;
+
+        // Get specified additional information from client
+        username = clientInput.readLine();
+        titleToMatch = clientInput.readLine();
+        userrole = clientInput.readLine();
+        freshmanAble = getNumericMessage(clientInput) == 1;
+        sophomoreAble = getNumericMessage(clientInput) == 1;
+        juniorAble = getNumericMessage(clientInput) == 1;
+        seniorAble = getNumericMessage(clientInput) == 1;
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            // Connection was made, now try the query
+            query = "SELECT UNIQUE title, name, description FROM Scholarships, Applications ";
+            query += " WHERE Scholarships.name=Application.creator AND Scholarships.title=Application.title";
+
+            // Do not show scholarships the user has applied to
+            query += " AND Application.name != '" + username + "'";
+
+            try (ResultSet rs = stmt.executeQuery(query)) {
+
+                while (rs.next()) {
+                    // Does the scholarship match what the student wants?
+                    if (!passesFilter(titleToMatch, freshmanAble, sophomoreAble,
+                            juniorAble, seniorAble, rs)) continue;
+
+                    // Has the student already applied
+                    curTitle = rs.getString("title");
+                    curName = rs.getString("name");
+                    curDescription = rs.getString("description");
+                    userAbleToApply = 1;
+                    if (!canUserApply(freshmanAble, sophomoreAble,
+                            juniorAble, seniorAble, userrole)) {
+                        userAbleToApply = 0;
+                    }
+                    serverOutput.println("#1");
+                    serverOutput.println(curTitle);
+                    serverOutput.println(curName);
+                    serverOutput.println(curDescription);
+                    serverOutput.println("#" + userAbleToApply);
+                }
+
+                // There are no more scholarships
+                serverOutput.println("#0");
+            }
+
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
+    }
+
+    /*
+     Client Sends
+     * <Student name>
+     * <Scholarship title>
+     * <Scholarship creator>
+     * Database sends nothing, as per the search, the student should not have
+     * access to the scholarship after the first submission
+     */
+    private static void submitScholarship() throws IOException {
+        String studentName, scholarshipTitle, scholarshipCreator;
+
+        studentName = clientInput.readLine();
+        scholarshipTitle = clientInput.readLine();
+        scholarshipCreator = clientInput.readLine();
+        FileWriter
+    }
+
+    private static void generateScholarship() {
+
+    }
+
+    private static void reviewScholarship() {
+
+    }
+
+    private static void generateHelpTicket() {
+
+    }
+
+    /*
+     * Ensures that any scholarship is checked to see if the client requested this
+     * type of scholarship. Checks if the title provided matches the with the scholarship
+     * and checks to see if the scholarship contains at least one year that the user filtered
+     * for
+     */
+    private static boolean passesFilter(String titleToMatch, boolean freshmanAble, boolean sophomoreAble,
+                                        boolean juniorAble, boolean seniorAble, ResultSet rs) throws SQLException{
+        boolean canFreshman, canSophomore, canJunior, canSenior;
+        String curTitle = rs.getString("title");
+        canFreshman = rs.getInt("freshmanAble") == 1;
+        canSophomore = rs.getInt("sophomoreAble") == 1;
+        canJunior = rs.getInt("juniorAble") == 1;
+        canSenior = rs.getInt("seniorAble") == 1;
+
+        // The title did not match what was given
+        if (!titleToMatch.isBlank() && !curTitle.startsWith(titleToMatch)) return false;
+
+        // The filter allows any match to be valid
+        if (canFreshman && freshmanAble) return true;
+        if (canSophomore && sophomoreAble) return true;
+        if (canJunior && juniorAble) return true;
+        if (canSenior && seniorAble) return true;
+
+        return false;
+    }
+
+    /*
+     * Checks to see if a user can even apply for the filters that
+     * they searched with excluding the title matching
+     */
+    private static boolean canUserApply(boolean canFreshman, boolean canSophomore,
+                                        boolean canJunior, boolean canSenior, String userrole) {
+        if (canFreshman && userrole.equals("Freshman")) return true;
+        if (canSophomore && userrole.equals("Sophomore")) return true;
+        if (canJunior && userrole.equals("Junior")) return true;
+        if (canSenior && userrole.equals("Senior")) return true;
+        return false;
+    }
+}
