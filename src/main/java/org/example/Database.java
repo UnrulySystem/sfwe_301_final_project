@@ -47,7 +47,8 @@ public class Database {
     private static final String REQUESTSCHOLARSHIP = "requestScholarships";
     private static final String GENERATESCHOLARSHIP = "generateScholarship";
     private static final String SUBMITSCHOLARSHIP = "submitScholarship";
-    private static final String REVIEWSCHOLARSHIP = "reviewScholarship";
+    private static final String REQUESTAPPLICATIONS = "requestApplications";
+    private static final String REVIEWAPPLICATION = "reviewApplication";
     private static final String REQUESTNOTIFICATIONS = "requestNotifications";
     private static final String GENERATEHELPTICKET = "generateHelpTicket";
 
@@ -107,7 +108,8 @@ public class Database {
             case REQUESTSCHOLARSHIP: requestScholarship(); break;
             case SUBMITSCHOLARSHIP: submitScholarship(); break;
             case GENERATESCHOLARSHIP: generateScholarship(); break;
-            case REVIEWSCHOLARSHIP: reviewScholarship(); break;
+            case REQUESTAPPLICATIONS: requestApplications(); break;
+            case REVIEWAPPLICATION: reviewApplication(); break;
             case GENERATEHELPTICKET: generateHelpTicket(); break;
             default: break;
         }
@@ -242,24 +244,185 @@ public class Database {
      * access to the scholarship after the first submission
      */
     private static void submitScholarship() throws IOException {
-        String studentName, scholarshipTitle, scholarshipCreator;
+        String studentName, scholarshipTitle, scholarshipCreator, query;
 
         studentName = clientInput.readLine();
         scholarshipTitle = clientInput.readLine();
         scholarshipCreator = clientInput.readLine();
-        FileWriter
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "INSERT INTO Applications (name, title, creator, reviewed) VALUES(";
+            query += "'" + studentName + "',";
+            query += "'" + scholarshipTitle + "',";
+            query += "'" + scholarshipCreator + "',";
+            query += "0)";
+
+            // Insert new entry into know scholarship applications
+            stmt.executeQuery(query);
+
+        } catch (Exception e) {
+            return; // No reason to do anything if it fails
+        }
+
     }
 
-    private static void generateScholarship() {
+    /*
+     Client Sends
+     * <Scholarship title>
+     * <Scholarship creator>
+     * <Scholarship Description>
+     * <Scholarship type>
+     * #<0 or 1 as if a freshman can apply>
+     * #<0 or 1 as if a sophomore can apply>
+     * #<0 or 1 as if a junior can apply>
+     * #<0 or 1 as if a senior can apply>
+     * Database send if scholarship was added
+     * #1
+     * Database sends if scholarship was not added
+     * #0
+     */
+    private static void generateScholarship() throws IOException{
+        String ScholarshipName, ScholarshipCreator, ScholarshipDescript, ScholarshipType;
+        int freshmanAble,sophomoreAble,juniorAble,seniorAble;
+        String query;
 
+        ScholarshipName = clientInput.readLine();
+        ScholarshipCreator = clientInput.readLine();
+        ScholarshipDescript = clientInput.readLine();
+        ScholarshipType = clientInput.readLine();
+        freshmanAble = getNumericMessage(clientInput);
+        sophomoreAble = getNumericMessage(clientInput);
+        juniorAble = getNumericMessage(clientInput);
+        seniorAble = getNumericMessage(clientInput);
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "INSERT INTO Scholarships (title,name,description,type,";
+            query += "freshmanAble,sophomoreAble,juniorAble,seniorAble) VALUES (";
+            query += "'" + ScholarshipName + "',";
+            query += "'" + ScholarshipCreator + "',";
+            query += "'" + ScholarshipDescript + "',";
+            query += "'" + ScholarshipType + "',";
+            query += freshmanAble + ",";
+            query += sophomoreAble + ",";
+            query += juniorAble + ",";
+            query += seniorAble + ")";
+
+            // Insert new entry into know scholarships
+            stmt.executeQuery(query);
+            serverOutput.println("#1");
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
     }
 
-    private static void reviewScholarship() {
+    /*
+     * Client sends nothing
+     * For each application not reviewed, it sends
+     * #1
+     * <Student name>
+     * <Scholarship name>
+     * <Scholarship creator>
+     * Once there are no more applications
+     * #0
+     */
+    private static void requestApplications() throws IOException {
+        String studentName, scholarshipTitle, scholarshipCreator, query;
 
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "SELECT * FROM Applications WHERE reviewed != 1";
+
+
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                while (rs.next()) {
+                    studentName = rs.getString("name");
+                    scholarshipTitle = rs.getString("title");
+                    scholarshipCreator = rs.getString("creator");
+                    serverOutput.println("#1");
+                    serverOutput.println(studentName);
+                    serverOutput.println(scholarshipTitle);
+                    serverOutput.println(scholarshipCreator);
+                }
+            }
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
     }
 
-    private static void generateHelpTicket() {
+    /*
+     * Client sends the following
+     * <Student name>
+     * <Scholarship name>
+     * <Scholarship creator>
+     * #<Rating>
+     * Database send if rating was added
+     * #1
+     * Database sends if rating was not added
+     * #0
+     */
+    private static void reviewApplication() throws IOException{
+        String studentName, scholarshipTitle, scholarshipCreator, query;
+        int rating;
 
+        studentName = clientInput.readLine();
+        scholarshipTitle = clientInput.readLine();
+        scholarshipCreator = clientInput.readLine();
+        rating = getNumericMessage(clientInput);
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "INSERT INTO ReviewedApplications (name, title, creator, rating) VALUES(";
+            query += "'" + studentName + "',";
+            query += "'" + scholarshipTitle + "',";
+            query += "'" + scholarshipCreator + "',";
+            query += rating + ")";
+
+            // Insert new entry into know scholarship applications
+            stmt.executeQuery(query);
+            serverOutput.println("#1");
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
+    }
+
+    /*
+     * Client sends the following
+     * <username>
+     * <message>
+     * Database send if ticket was added
+     * #1
+     * Database sends if ticket was not added
+     * #0
+     */
+    private static void generateHelpTicket() throws IOException{
+        String username, message, query;
+
+        username = clientInput.readLine();
+        message = clientInput.readLine();
+
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "INSERT INTO ReviewedApplications (name, title, creator, rating) VALUES(";
+            query += "'" + username + "',";
+            query += "'" + message + "')";
+
+            // Insert new entry into know scholarship applications
+            stmt.executeQuery(query);
+            serverOutput.println("#1");
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
     }
 
     /*
