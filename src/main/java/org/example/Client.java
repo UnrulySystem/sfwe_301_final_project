@@ -13,8 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.stage.Stage;
 
 public class Client extends Application {
@@ -53,6 +52,22 @@ public class Client extends Application {
 
         window = new Stage();
 
+        // Generate the required scenes for application
+        defineLoginPage();
+        defineStudentPage();
+        defineProviderPage();
+        defineReviewPage();
+
+        // reviewerPage definition
+        // providerPage definition
+
+        // Application will always start on the login screen
+        window.setTitle("Login");
+        window.setScene(loginPage);
+        window.show();
+    }
+
+    private static void defineLoginPage() {
         // loginPage definition
         VBox loginLayout;
         TextField usernameField, passwordField;
@@ -81,6 +96,8 @@ public class Client extends Application {
                     username = usernameField.getText();
                 }
                 userrole = serverInput.readLine();
+                window.setTitle("Student Portal");
+                window.setScene(studentPage);
             } catch (IOException excep) {}
 
         });
@@ -91,22 +108,79 @@ public class Client extends Application {
         loginLayout.getChildren().add(passwordField);
         loginLayout.getChildren().add(loginButton);
         loginPage = new Scene(loginLayout, 800,800);
-        window.setScene(loginPage);
-
+    }
+    private static void defineStudentPage() {
         // studentPage definition
-        VBox notificationLayout;
+        VBox notificationLayout, scholarshipLayout,
+                scholarshipSearchLayout;
+        HBox yearFilterOptionLayout;
         TextField scholarshipSearchBar, helpTicketMessenger;
-        Label helpTicketLabel, passwordLabel;
+        Label helpTicketLabel, scholarshipSearchLabel;
         Insets loginLayoutPadding;
         RadioButton freshmanFilterButton, sophomoreFilterButton,
                 juniorFilterButton, seniorFilterButton;
-        Button studentLogout, studentSubmitHelpTicketButton;
-        // reviewerPage definition
-        // providerPage definition
 
-        // Application will always start on the login screen
-        window.setTitle("Login");
-        window.setScene(loginPage);
-        window.show();
+        // Only one instance of the button exist
+        Button studentLogoutButton, studentSubmitHelpTicketButton, studentSearchButton;
+
+        Button studentSubmitScholarshipButton; // More than one apply button can exist
+
+        // Setup filter options that the student can search via title
+        scholarshipSearchLayout = new VBox();
+        scholarshipSearchLabel =  new Label("Search bar");
+        scholarshipSearchBar = new TextField();
+
+        // Setup filter options for which years can apply
+        yearFilterOptionLayout = new HBox();
+        freshmanFilterButton = new RadioButton("Freshman");
+        sophomoreFilterButton = new RadioButton("Sophomore");
+        juniorFilterButton = new RadioButton("Junior");
+        seniorFilterButton = new RadioButton("Senior");
+        // Initial request gets every available scholarship so ensure correct initial filters
+        freshmanFilterButton.setSelected(true);
+        sophomoreFilterButton.setSelected(true);
+        juniorFilterButton.setSelected(true);
+        seniorFilterButton.setSelected(true);
+        yearFilterOptionLayout.getChildren().addAll(
+                freshmanFilterButton, sophomoreFilterButton,
+                juniorFilterButton, seniorFilterButton
+        );
+
+        scholarshipSearchLayout.getChildren().addAll(
+                scholarshipSearchLabel, scholarshipSearchBar,
+                yearFilterOptionLayout
+        ); // END setup filter options
+
+        studentLogoutButton = new Button("Logout");
+        studentLogoutButton.setOnAction(logout -> {
+            // We no longer know who the user might be
+            username = "";userrole = "";
+
+            window.setTitle("Login");
+            window.setScene(loginPage);
+        });
+
+        studentSearchButton = new Button("Search");
+        studentSearchButton.setOnAction(search ->{
+            // Required command and expected input
+            clientOutput.println(Database.REQUESTSCHOLARSHIP);
+            clientOutput.println(username);
+            clientOutput.println(scholarshipSearchBar.getText());
+            clientOutput.println("#"+freshmanFilterButton.isSelected());
+        });
+
+        studentSubmitHelpTicketButton =  new Button("Submit Ticket");
+        studentSubmitHelpTicketButton.setOnAction(ticket ->{
+            // Required command and expected input
+            clientOutput.println(Database.GENERATEHELPTICKET);
+            clientOutput.println(username);
+            clientOutput.println(helpTicketMessenger.getText());
+
+            try {
+                serverInput.readLine();
+            } catch (IOException excep) {}
+        });
     }
+    private static void defineProviderPage() {}
+    private static void defineReviewPage() {}
 }

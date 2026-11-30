@@ -43,14 +43,14 @@ public class Database {
     private static PrintWriter serverOutput;
 
     // All commands in which the database will check for in the initial command loop
-    private static final String REQUESTLOGIN = "requestLogin";
-    private static final String REQUESTSCHOLARSHIP = "requestScholarships";
-    private static final String GENERATESCHOLARSHIP = "generateScholarship";
-    private static final String SUBMITSCHOLARSHIP = "submitScholarship";
-    private static final String REQUESTAPPLICATIONS = "requestApplications";
-    private static final String REVIEWAPPLICATION = "reviewApplication";
-    private static final String REQUESTNOTIFICATIONS = "requestNotifications";
-    private static final String GENERATEHELPTICKET = "generateHelpTicket";
+    public static final String REQUESTLOGIN = "requestLogin";
+    public static final String REQUESTSCHOLARSHIP = "requestScholarships";
+    public static final String GENERATESCHOLARSHIP = "generateScholarship";
+    public static final String SUBMITSCHOLARSHIP = "submitScholarship";
+    public static final String REQUESTAPPLICATIONS = "requestApplications";
+    public static final String REVIEWAPPLICATION = "reviewApplication";
+    public static final String REQUESTNOTIFICATIONS = "requestNotifications";
+    public static final String GENERATEHELPTICKET = "generateHelpTicket";
 
 
     public static void main(String[] args) throws IOException {
@@ -162,7 +162,6 @@ public class Database {
     /*
      * Client Sends
      * <Student name>
-     * <Freshman, Sophomore, Junior, or Senior>
      * <title or '' if no matching should be done>
      * #<0 or 1 as if a freshman can apply>
      * #<0 or 1 as if a sophomore can apply>
@@ -186,7 +185,6 @@ public class Database {
         // Get specified additional information from client
         username = clientInput.readLine();
         titleToMatch = clientInput.readLine();
-        userrole = clientInput.readLine();
         freshmanAble = getNumericMessage(clientInput) == 1;
         sophomoreAble = getNumericMessage(clientInput) == 1;
         juniorAble = getNumericMessage(clientInput) == 1;
@@ -194,8 +192,20 @@ public class Database {
 
         try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
              Statement stmt = con.createStatement()) {
+            // Attempt to get the user's role for implicit filtering
+            query = "SELECT year FROM UserDetails WHERE name='" + username +"'";
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                // The user data is formatted correct and has a role
+                if (rs.next()) {
+                    userrole = rs.getString("year");
+                } else {
+                    // The role could not get collected, show no scholarships
+                    serverOutput.println("#0");
+                    return;
+                }
+            }
 
-            // Connection was made, now try the query
+            // We know the user has a valid role, now get the scholarships
             query = "SELECT UNIQUE title, name, description FROM Scholarships, Applications ";
             query += " WHERE Scholarships.name=Application.creator AND Scholarships.title=Application.title";
 
