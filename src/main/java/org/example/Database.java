@@ -102,6 +102,12 @@ public class Database {
         }
     }
 
+
+    public static int boolToInt(boolean curBool) {
+        if (curBool) return 1;
+        return 0;
+    }
+
     private static void processCommand(String command) throws IOException {
         switch (command) {
             case REQUESTLOGIN: requestLogin(); break;
@@ -111,6 +117,7 @@ public class Database {
             case REQUESTAPPLICATIONS: requestApplications(); break;
             case REVIEWAPPLICATION: reviewApplication(); break;
             case GENERATEHELPTICKET: generateHelpTicket(); break;
+            case REQUESTNOTIFICATIONS: requestNotifications(); break;
             default: break;
         }
     }
@@ -171,6 +178,7 @@ public class Database {
      * #1
      * title
      * creator
+     * type
      * description
      * #<0 or 1 for if the student is able to apply>
      * Database sends when there are no more scholarships
@@ -178,7 +186,7 @@ public class Database {
      */
     public static void requestScholarship() throws IOException{
         String titleToMatch, userrole, username; String query;
-        String curTitle,curName,curDescription;
+        String curTitle,curName,curType,curDescription;
         boolean freshmanAble, sophomoreAble, juniorAble, seniorAble;
         int userAbleToApply;
 
@@ -206,7 +214,8 @@ public class Database {
             }
 
             // We know the user has a valid role, now get the scholarships
-            query = "SELECT UNIQUE title, name, description FROM Scholarships, Applications ";
+            query = "SELECT UNIQUE title, name, type, description, ";
+            query += "freshmanAble, sophomoreAble, juniorAble, seniorAble FROM Scholarships, Applications ";
             query += " WHERE Scholarships.name=Application.creator AND Scholarships.title=Application.title";
 
             // Do not show scholarships the user has applied to
@@ -222,6 +231,7 @@ public class Database {
                     // Has the student already applied
                     curTitle = rs.getString("title");
                     curName = rs.getString("name");
+                    curType = rs.getString("type");
                     curDescription = rs.getString("description");
                     userAbleToApply = 1;
                     if (!canUserApply(freshmanAble, sophomoreAble,
@@ -231,6 +241,7 @@ public class Database {
                     serverOutput.println("#1");
                     serverOutput.println(curTitle);
                     serverOutput.println(curName);
+                    serverOutput.println(curType);
                     serverOutput.println(curDescription);
                     serverOutput.println("#" + userAbleToApply);
                 }
@@ -289,9 +300,11 @@ public class Database {
      * #<0 or 1 as if a junior can apply>
      * #<0 or 1 as if a senior can apply>
      * Database send if scholarship was added
-     * #1
-     * Database sends if scholarship was not added
-     * #0
+     * Scholarship was added!
+     * Database sends if scholarship was not added due to duplicate title
+     * Cannot use the same scholarship name twice!
+     * Database sends if unknown error
+     * Failed to add scholarship!
      */
     private static void generateScholarship() throws IOException{
         String ScholarshipName, ScholarshipCreator, ScholarshipDescript, ScholarshipType;
@@ -309,7 +322,19 @@ public class Database {
 
         try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
              Statement stmt = con.createStatement()) {
+            // Verify that user is not making a duplicate
+            query = "SELECT * FROM Scholarships WHERE ";
+            query += "Scholarships.name = '" + ScholarshipCreator + "' AND ";
+            query += "Scholarships.title = '" + ScholarshipName +"'";
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                // The user has already made a scholarship under this title!
+                if (rs.next()) {
+                    serverOutput.println("Cannot use the same scholarship name twice!");
+                    return;
+                }
+            }
 
+            // No duplicate threat, add unique scholarship
             query = "INSERT INTO Scholarships (title,name,description,type,";
             query += "freshmanAble,sophomoreAble,juniorAble,seniorAble) VALUES (";
             query += "'" + ScholarshipName + "',";
@@ -323,10 +348,10 @@ public class Database {
 
             // Insert new entry into know scholarships
             stmt.executeQuery(query);
-            serverOutput.println("#1");
+            serverOutput.println("Scholarship was added!");
 
         } catch (Exception e) {
-            serverOutput.println("#0");
+            serverOutput.println("Failed to add scholarship!");
         }
     }
 
@@ -359,6 +384,7 @@ public class Database {
                     serverOutput.println(scholarshipTitle);
                     serverOutput.println(scholarshipCreator);
                 }
+                serverOutput.println("#0");
             }
 
         } catch (Exception e) {
@@ -422,13 +448,46 @@ public class Database {
         try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
              Statement stmt = con.createStatement()) {
 
-            query = "INSERT INTO ReviewedApplications (name, title, creator, rating) VALUES(";
+            query = "INSERT INTO HelpTickets (name, message) VALUES(";
             query += "'" + username + "',";
             query += "'" + message + "')";
 
             // Insert new entry into know scholarship applications
             stmt.executeQuery(query);
             serverOutput.println("#1");
+
+        } catch (Exception e) {
+            serverOutput.println("#0");
+        }
+    }
+
+    /*
+     * Client sends
+     * <username>
+     * For each message, it sends
+     * #1
+     * <message>
+     * Once there are no more messages
+     * #0
+     */
+    private static void requestNotifications() throws IOException {
+        String studentName, message, query;
+
+        studentName = clientInput.readLine();
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "SELECT name,message FROM Notifications WHERE name != '" + studentName + "'";
+
+
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                while (rs.next()) {
+                    message = rs.getString("message");
+                    serverOutput.println("#1");
+                    serverOutput.println(message);
+                }
+                serverOutput.println("#0");
+            }
 
         } catch (Exception e) {
             serverOutput.println("#0");
