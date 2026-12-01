@@ -7,17 +7,15 @@ import javafx.scene.layout.VBox;
 
 public class ScholarshipIcon extends VBox {
     private ScholarshipDisplay parent;
-    private String title, creator, type, descript;
-    private final Insets padding;
+    private final String title, creator;
 
     public ScholarshipIcon(ScholarshipDisplay parent, String title,String creator, String type, String descript) {
         super();
-        padding = new Insets(20, 5, 20, 5);
+        Insets padding = new Insets(20, 5, 20, 5);
         this.setPadding(padding);
 
         this.parent = parent;
         this.title = title; this.creator = creator;
-        this.type = type; this.descript = descript;
 
         Label scholarTitle = new Label(title);
         Label scholarType = new Label(type);

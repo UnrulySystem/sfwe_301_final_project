@@ -10,13 +10,12 @@ import java.io.PrintWriter;
 
 public class ApplicationDisplay extends ScrollPane {
     private final VBox innerLayout;
-    private final Insets padding;
-    private BufferedReader serverInput;
-    private PrintWriter clientOutput;
+    private final BufferedReader serverInput;
+    private final PrintWriter clientOutput;
 
     public ApplicationDisplay(BufferedReader serverInput, PrintWriter clientOutput) {
         innerLayout = new VBox();
-        padding = new Insets(10,10,10,10);
+        Insets padding = new Insets(10,10,10,10);
         innerLayout.setPadding(padding);
         this.serverInput = serverInput;
         this.clientOutput = clientOutput;

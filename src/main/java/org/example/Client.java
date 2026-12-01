@@ -30,9 +30,6 @@ public class Client extends Application {
     private static Stage window;
     private static Scene loginPage, studentPage, reviewerPage, providerPage;
 
-    // These can change depending on which scholarship is pressed
-    private static Scene applicationPage, reviewPage;
-
     public static void main(String[] args) throws IOException {
         // The Client has to connect to the database to be able to fully utilize the application
         socket = new Socket(LOCALIP, PORT);
@@ -168,9 +165,9 @@ public class Client extends Application {
 
         rootLayout.getChildren().addAll(scholarshipReviewLayout, supportLayout);
 
-        providerPage = new Scene(rootLayout, 800,800);
+        reviewerPage = new Scene(rootLayout, 800,800);
         window.setTitle("Reviewer Portal");
-        window.setScene(providerPage);
+        window.setScene(reviewerPage);
     }
 
 

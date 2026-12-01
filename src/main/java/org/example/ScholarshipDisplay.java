@@ -2,8 +2,8 @@
  * ScholarshipDisplay
  * Aidan Gonzalez
  * SFWE 301, Fall 2026
- * The purpose of this class is to act as likely the only instance of
- * a custom component for JavaFX in this project. This is because this
+ * The purpose of this class is to act as a custom component for JavaFX in this project.
+ * This is because this
  * class represents a list of scholarships that a student can apply to after
  * searching for scholarships
  */
