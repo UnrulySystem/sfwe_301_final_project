@@ -127,7 +127,7 @@ public class Client extends Application {
 
         rootLayout.getChildren().addAll(scholarshipSearchLayout, supportLayout);
         studentPage = new Scene(rootLayout, 800,800);
-        window.setTitle("Student Portal");
+        window.setTitle("Student : "+ getUsername());
         window.setScene(studentPage);
     }
 
@@ -148,7 +148,7 @@ public class Client extends Application {
         rootLayout.getChildren().addAll(scholarshipGenerateLayout, supportLayout);
 
         providerPage = new Scene(rootLayout, 800,800);
-        window.setTitle("Provider Portal");
+        window.setTitle("Provider Portal: "+ getUsername());
         window.setScene(providerPage);
     }
     private static void defineReviewPage() {
@@ -166,7 +166,7 @@ public class Client extends Application {
         rootLayout.getChildren().addAll(scholarshipReviewLayout, supportLayout);
 
         reviewerPage = new Scene(rootLayout, 800,800);
-        window.setTitle("Reviewer Portal");
+        window.setTitle("Reviewer Portal: " + getUsername());
         window.setScene(reviewerPage);
     }
 
