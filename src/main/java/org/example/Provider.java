@@ -29,6 +29,7 @@ public class Provider {
         padding = new Insets(10, 10, 10, 10);
         scholarshipGenLayout.setPadding(padding);
 
+        // Labels to help state functionality/results
         scholarshipGenerationResult = new Label("No Scholarship Generated");
         scholarshipTitleLabel = new Label("Scholarship Title");
         scholarshipTypeLabel = new Label("Scholarship Type");
