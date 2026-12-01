@@ -86,6 +86,7 @@ public class Client extends Application {
                     username = "";
                     userrole = serverInput.readLine();
                     loginResult.setText("Incorrect Username/Password!");
+                    return;
                 }
                 username = usernameField.getText();
                 userrole = serverInput.readLine();
@@ -165,10 +166,10 @@ public class Client extends Application {
         scholarshipReviewLayout = Reviewer.defineScholarshipReview(serverInput, clientOutput);
         supportLayout = UniversalUser.defineSupportFeatures(serverInput, clientOutput);
 
-        rootLayout.getChildren().addAll( supportLayout);
+        rootLayout.getChildren().addAll(scholarshipReviewLayout, supportLayout);
 
         providerPage = new Scene(rootLayout, 800,800);
-        window.setTitle("Provider Portal");
+        window.setTitle("Reviewer Portal");
         window.setScene(providerPage);
     }
 

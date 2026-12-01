@@ -45,11 +45,6 @@ public class Student {
                 juniorFilterButton, seniorFilterButton
         );
 
-        scholarshipSearchLayout.getChildren().addAll(
-                scholarshipSearchLabel, scholarshipSearchBar,
-                yearFilterOptionLayout
-        );
-
         studentSearchButton = new Button("Search");
         studentSearchButton.setOnAction(search ->{
             // Required command and expected input
@@ -73,6 +68,12 @@ public class Student {
                 }
             } catch (IOException e) {}
         });
+
+        scholarshipSearchLayout.getChildren().addAll(
+                scholarshipSearchLabel, scholarshipSearchBar,
+                yearFilterOptionLayout, studentSearchButton,
+                scholarshipPortal
+        );
 
         return scholarshipSearchLayout;
     }

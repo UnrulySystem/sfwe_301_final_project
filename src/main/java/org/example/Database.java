@@ -19,19 +19,10 @@ import java.util.ArrayList;
 
 public class Database {
     // This represents the directory in which jbdc will look for related data
-    private static String jdbcUrlPrefix = "jdbc:relique:csv:local_database";
+    private static final String DATABASEDIRECTORY = "local_database";
+    private static final String jdbcUrlPrefix = "jdbc:relique:csv:" + DATABASEDIRECTORY;
 
-    // All the possible relations that represent the database for the Students and Reviewers
-    private static String USERDETAILS = "UserDetails.csv";
-    private static String NOTIFICATIONS = "Notifications.csv";
-    private static String APPLICATIONS = "Applications.csv";
-    private static String REVIEWEDAPPLICATIONS = "ReviewedApplications.csv";
 
-    // What makes up the scholarships and what the providers can add to
-    private static String SCHOLARSHIPS = "Scholarships.csv"; // name, creator, type, etc
-
-    // Help Tickets
-    private static String HELPTICKETS = "HelpTickets.csv"; // Fill in the blank
 
     // Connection support to client
     private static final int PORT = 5000;
@@ -147,7 +138,7 @@ public class Database {
             String query = "SELECT role FROM UserDetails WHERE UserDetails.name='"
                     + username + "' AND UserDetails.password='"
                     +password +"'";
-            System.out.println(query);
+
             try (ResultSet rs = stmt.executeQuery(query)) {
 
                 // There is an entry that matched
@@ -214,12 +205,9 @@ public class Database {
             }
 
             // We know the user has a valid role, now get the scholarships
-            query = "SELECT UNIQUE title, name, type, description, ";
-            query += "freshmanAble, sophomoreAble, juniorAble, seniorAble FROM Scholarships, Applications ";
-            query += " WHERE Scholarships.name=Application.creator AND Scholarships.title=Application.title";
+            query = "SELECT title, name, type, description, ";
+            query += "freshmanAble, sophomoreAble, juniorAble, seniorAble FROM Scholarships";
 
-            // Do not show scholarships the user has applied to
-            query += " AND Application.name != '" + username + "'";
 
             try (ResultSet rs = stmt.executeQuery(query)) {
 
@@ -228,14 +216,18 @@ public class Database {
                     if (!passesFilter(titleToMatch, freshmanAble, sophomoreAble,
                             juniorAble, seniorAble, rs)) continue;
 
-                    // Has the student already applied
+
                     curTitle = rs.getString("title");
                     curName = rs.getString("name");
+
+                    // Has the student already applied
+                    if (studentAlreadyApplied(username, curTitle, curName)) {
+                        continue;
+                    }
                     curType = rs.getString("type");
                     curDescription = rs.getString("description");
                     userAbleToApply = 1;
-                    if (!canUserApply(freshmanAble, sophomoreAble,
-                            juniorAble, seniorAble, userrole)) {
+                    if (!canUserApply(rs, userrole)) {
                         userAbleToApply = 0;
                     }
                     serverOutput.println("#1");
@@ -265,23 +257,20 @@ public class Database {
      * access to the scholarship after the first submission
      */
     private static void submitScholarship() throws IOException {
-        String studentName, scholarshipTitle, scholarshipCreator, query;
+        String studentName, scholarshipTitle, scholarshipCreator, entry;
 
         studentName = clientInput.readLine();
         scholarshipTitle = clientInput.readLine();
         scholarshipCreator = clientInput.readLine();
-
-        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
-             Statement stmt = con.createStatement()) {
-
-            query = "INSERT INTO Applications (name, title, creator, reviewed) VALUES(";
-            query += "'" + studentName + "',";
-            query += "'" + scholarshipTitle + "',";
-            query += "'" + scholarshipCreator + "',";
-            query += "0)";
-
-            // Insert new entry into know scholarship applications
-            stmt.executeQuery(query);
+        FileWriter curFile;
+        try {
+            curFile = new FileWriter(
+                    new File(DATABASEDIRECTORY + "/Applications.csv"),
+                    true
+            );
+            entry = "" + studentName + "," + scholarshipTitle + "," +scholarshipCreator + "\n";
+            curFile.write(entry);
+            curFile.close();
 
         } catch (Exception e) {
             return; // No reason to do anything if it fails
@@ -309,7 +298,7 @@ public class Database {
     private static void generateScholarship() throws IOException{
         String ScholarshipName, ScholarshipCreator, ScholarshipDescript, ScholarshipType;
         int freshmanAble,sophomoreAble,juniorAble,seniorAble;
-        String query;
+        String query,entry;
 
         ScholarshipName = clientInput.readLine();
         ScholarshipCreator = clientInput.readLine();
@@ -333,21 +322,23 @@ public class Database {
                     return;
                 }
             }
+        } catch (Exception e) {
+            serverOutput.println("Failed to add scholarship!");
+        }
 
-            // No duplicate threat, add unique scholarship
-            query = "INSERT INTO Scholarships (title,name,description,type,";
-            query += "freshmanAble,sophomoreAble,juniorAble,seniorAble) VALUES (";
-            query += "'" + ScholarshipName + "',";
-            query += "'" + ScholarshipCreator + "',";
-            query += "'" + ScholarshipDescript + "',";
-            query += "'" + ScholarshipType + "',";
-            query += freshmanAble + ",";
-            query += sophomoreAble + ",";
-            query += juniorAble + ",";
-            query += seniorAble + ")";
+        // No duplicate threat, add unique scholarship
+        FileWriter curFile;
+        try {
+            curFile = new FileWriter(
+                    new File(DATABASEDIRECTORY + "/Scholarships.csv"),
+                    true
+            );
+            entry = ScholarshipName + "," + ScholarshipCreator + ",";
+            entry += ScholarshipDescript + "," + ScholarshipType + ",";
+            entry += freshmanAble +"," + sophomoreAble +","+juniorAble+","+seniorAble+"\n";
 
-            // Insert new entry into know scholarships
-            stmt.executeQuery(query);
+            curFile.write(entry);
+            curFile.close();
             serverOutput.println("Scholarship was added!");
 
         } catch (Exception e) {
@@ -371,7 +362,7 @@ public class Database {
         try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
              Statement stmt = con.createStatement()) {
 
-            query = "SELECT * FROM Applications WHERE reviewed != 1";
+            query = "SELECT name, title, creator FROM Applications";
 
 
             try (ResultSet rs = stmt.executeQuery(query)) {
@@ -379,6 +370,10 @@ public class Database {
                     studentName = rs.getString("name");
                     scholarshipTitle = rs.getString("title");
                     scholarshipCreator = rs.getString("creator");
+                    // Do not rereview application
+                    if (alreadyReviewed(studentName, scholarshipTitle, scholarshipCreator)) {
+                        continue;
+                    }
                     serverOutput.println("#1");
                     serverOutput.println(studentName);
                     serverOutput.println(scholarshipTitle);
@@ -388,6 +383,7 @@ public class Database {
             }
 
         } catch (Exception e) {
+            System.out.println(e.getMessage());
             serverOutput.println("#0");
         }
     }
@@ -404,7 +400,7 @@ public class Database {
      * #0
      */
     private static void reviewApplication() throws IOException{
-        String studentName, scholarshipTitle, scholarshipCreator, query;
+        String studentName, scholarshipTitle, scholarshipCreator, entry;
         int rating;
 
         studentName = clientInput.readLine();
@@ -412,17 +408,16 @@ public class Database {
         scholarshipCreator = clientInput.readLine();
         rating = getNumericMessage(clientInput);
 
-        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
-             Statement stmt = con.createStatement()) {
-
-            query = "INSERT INTO ReviewedApplications (name, title, creator, rating) VALUES(";
-            query += "'" + studentName + "',";
-            query += "'" + scholarshipTitle + "',";
-            query += "'" + scholarshipCreator + "',";
-            query += rating + ")";
-
-            // Insert new entry into know scholarship applications
-            stmt.executeQuery(query);
+        FileWriter curFile;
+        try {
+            curFile = new FileWriter(
+                    new File(DATABASEDIRECTORY + "/ReviewedApplications.csv"),
+                    true
+            );
+            entry = studentName + "," + scholarshipTitle + ",";
+            entry += scholarshipCreator + "," + rating +"\n";
+            curFile.write(entry);
+            curFile.close();
             serverOutput.println("#1");
 
         } catch (Exception e) {
@@ -440,20 +435,20 @@ public class Database {
      * #0
      */
     private static void generateHelpTicket() throws IOException{
-        String username, message, query;
+        String username, message, entry;
 
         username = clientInput.readLine();
         message = clientInput.readLine();
 
-        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
-             Statement stmt = con.createStatement()) {
-
-            query = "INSERT INTO HelpTickets (name, message) VALUES(";
-            query += "'" + username + "',";
-            query += "'" + message + "')";
-
-            // Insert new entry into know scholarship applications
-            stmt.executeQuery(query);
+        FileWriter curFile;
+        try {
+            curFile = new FileWriter(
+                    new File(DATABASEDIRECTORY + "/HelpTickets.csv"),
+                    true
+            );
+            entry = username + "," + message + "\n";
+            curFile.write(entry);
+            curFile.close();
             serverOutput.println("#1");
 
         } catch (Exception e) {
@@ -477,7 +472,7 @@ public class Database {
         try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
              Statement stmt = con.createStatement()) {
 
-            query = "SELECT name,message FROM Notifications WHERE name != '" + studentName + "'";
+            query = "SELECT name,message FROM Notifications WHERE name = '" + studentName + "'";
 
 
             try (ResultSet rs = stmt.executeQuery(query)) {
@@ -525,12 +520,52 @@ public class Database {
      * Checks to see if a user can even apply for the filters that
      * they searched with excluding the title matching
      */
-    private static boolean canUserApply(boolean canFreshman, boolean canSophomore,
-                                        boolean canJunior, boolean canSenior, String userrole) {
-        if (canFreshman && userrole.equals("Freshman")) return true;
-        if (canSophomore && userrole.equals("Sophomore")) return true;
-        if (canJunior && userrole.equals("Junior")) return true;
-        if (canSenior && userrole.equals("Senior")) return true;
+    private static boolean canUserApply(ResultSet rs, String userrole) throws SQLException {
+        if (rs.getInt("freshmanAble") == 1 && userrole.equals("Freshman")) return true;
+        if (rs.getInt("sophomoreAble") == 1 && userrole.equals("Sophomore")) return true;
+        if (rs.getInt("juniorAble") == 1 && userrole.equals("Junior")) return true;
+        if (rs.getInt("seniorAble") == 1 && userrole.equals("Senior")) return true;
         return false;
+    }
+
+    private static boolean studentAlreadyApplied(String username, String scholarTitle,
+                                                 String scholarCreator) throws IOException {
+        String query;
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "SELECT * FROM Applications WHERE ";
+            query += "name = '" + username + "' AND ";
+            query += "title = '" + scholarTitle + "' AND ";
+            query += "creator = '" + scholarCreator + "'";
+
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                if (rs.next()) return true;
+                return false;
+            }
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    private static boolean alreadyReviewed(String studentName,
+                                           String scholarshipTitle,
+                                           String scholarshipCreator) {
+        String query;
+        try (Connection con = DriverManager.getConnection(jdbcUrlPrefix);
+             Statement stmt = con.createStatement()) {
+
+            query = "SELECT * FROM ReviewedApplications WHERE ";
+            query += "name = '" + studentName + "' AND ";
+            query += "title = '" + scholarshipTitle + "' AND ";
+            query += "creator = '" + scholarshipCreator + "'";
+
+            try (ResultSet rs = stmt.executeQuery(query)) {
+                if (rs.next()) return true;
+                return false;
+            }
+        } catch (Exception e) {
+            return true;
+        }
     }
 }

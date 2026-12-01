@@ -54,6 +54,12 @@ public class UniversalUser {
 
         studentSubmitHelpTicketButton =  new Button("Submit Ticket");
         studentSubmitHelpTicketButton.setOnAction(ticket ->{
+            // No commas are allows to be added to the database
+            if (helpTicketMessenger.getText().indexOf(',') != -1) {
+                helpTicketResult.setText("Result: Not sent due to commas!");
+                return;
+            }
+
             // Required command and expected input
             clientOutput.println(Database.GENERATEHELPTICKET);
             clientOutput.println(Client.getUsername());
