@@ -220,7 +220,7 @@ public class Database {
                     curTitle = rs.getString("title");
                     curName = rs.getString("name");
 
-                    // Has the student already applied
+                    // Has the student already applied?
                     if (studentAlreadyApplied(username, curTitle, curName)) {
                         continue;
                     }

@@ -1,3 +1,4 @@
 title,name,description,type,freshmanAble,sophomoreAble,juniorAble,seniorAble
 Intro Scholarship,mary,This is a simple scholarship for first time appliers!,text,1,0,0,0
 Intro Scholarship 2,mary,This is a simple scholarship for first time appliers!,radio,1,0,0,0
+test,mary,test,test,0,1,0,1
