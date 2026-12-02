@@ -22,11 +22,11 @@ public class ApplicationDisplay extends ScrollPane {
         this.setContent(innerLayout);
     }
 
-    public void addApplication(String scholarTitle, String scholarCreator, String studentName) {
+    public void addApplication(String studentName, String scholarTitle, String scholarCreator) {
         ApplicationIcon curIcon;
 
         curIcon = new ApplicationIcon(
-                this, scholarTitle, scholarCreator, studentName,
+                this, studentName, scholarTitle, scholarCreator,
                 serverInput, clientOutput
         );
         innerLayout.getChildren().add(curIcon);
