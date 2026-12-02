@@ -27,7 +27,8 @@ public class ApplicationIcon extends VBox {
         applicationLabel = new Label("Applicant: " + studentName);
         scholarshipDetails = new Label(scholarTitle + " by " + scholarCreator);
         ratingScale = new Slider(0, 5, 3);
-        ratingScale.setMajorTickUnit(6);
+        ratingScale.setMajorTickUnit(1);
+        ratingScale.setMinorTickCount(0);
         ratingScale.setShowTickLabels(true);
         ratingScale.setShowTickMarks(true);
         ratingScale.setSnapToTicks(true);
