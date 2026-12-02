@@ -12,8 +12,9 @@ import java.io.PrintWriter;
 
 public class ApplicationIcon extends VBox {
 
-    public ApplicationIcon(ApplicationDisplay parent, String scholarTitle,
-                           String scholarCreator, String studentName, BufferedReader serverInput,
+    public ApplicationIcon(ApplicationDisplay parent, String studentName,
+                           String scholarTitle,
+                           String scholarCreator,  BufferedReader serverInput,
                            PrintWriter clientOutput) {
         Label applicationLabel, scholarshipDetails;
         Slider ratingScale; Button rateButton;
