@@ -25,7 +25,7 @@ public class Database {
 
 
     // Connection support to client
-    private static final int PORT = 5000;
+    private static final int PORT = 50000;
     private static ServerSocket server;
     private static Socket socket;
 

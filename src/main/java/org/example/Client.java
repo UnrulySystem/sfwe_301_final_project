@@ -15,7 +15,7 @@ import javafx.stage.Stage;
 
 public class Client extends Application {
     // Connection support to database
-    private static final int PORT = 5000;
+    private static final int PORT = 50000;
     private static final String LOCALIP = "127.0.0.1";
     private static Socket socket;
 
