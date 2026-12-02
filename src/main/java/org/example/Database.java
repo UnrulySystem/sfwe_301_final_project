@@ -334,7 +334,7 @@ public class Database {
                     true
             );
             entry = ScholarshipName + "," + ScholarshipCreator + ",";
-            entry += ScholarshipDescript + "," + ScholarshipType + ",";
+            entry += ScholarshipType + "," + ScholarshipDescript + ",";
             entry += freshmanAble +"," + sophomoreAble +","+juniorAble+","+seniorAble+"\n";
 
             curFile.write(entry);
